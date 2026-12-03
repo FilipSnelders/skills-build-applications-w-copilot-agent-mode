@@ -17,6 +17,7 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 - Vite frontend: `5173`
 - The browser calls relative `/api` paths. Vite proxies them to `http://localhost:8000`, so the unauthenticated API port stays private in Codespaces. `VITE_API_BASE_URL` can override the base URL.
 
+
 ## API contract
 
 | Capability | Method and path | Expected behavior |
