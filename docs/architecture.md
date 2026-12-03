@@ -28,22 +28,26 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 ## Implementation decisions
 
-Record your plan here before editing code.
+Implement the data, logic, and presentation tiers in that order, using the existing contracts as the test-driven checkpoints.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep navigation and rendering in React components. Use the shared API client and relative `/api` paths; show accessible loading, empty, and error states for each capability. Request workout suggestions for a specific user.
+- Logic tier decision: Keep Express routes responsible for HTTP requests and responses, and put validation and business operations in services. Return deliberate 4xx responses for invalid inputs and missing resources. Do not add authentication.
+- Data tier decision: Use Mongoose models for users, teams, activities, and workouts, with required fields and references. Keep the existing seed idempotent and preserve unrelated records, including when a seeded user changes teams.
+- Activity tracking approach: Validate the activity type, positive minutes, and well-formed existing user and team IDs before saving. Award one point per minute and set `occurredAt` on creation; return the saved record and list persisted activities.
+- Team management approach: Validate the name and mascot, preserve supplied member IDs, and return created and listed teams with their members. Reject a missing name with `400`.
+- Leaderboard approach: Sum activity points per team, sort totals in descending order, and return each team name, total, and 1-based rank.
+- Workout suggestions approach: Look up the user by email, consider their fitness goal and recent activities, and return a matching workout with an explanatory reason. Return `404` for an unknown user.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the relevant contract tests after each small change, then run both builds. Backend contract tests use `mongodb-memory-server`, which may need to download a MongoDB binary; they do not depend on the local MongoDB service.
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+| Check | Command | Baseline result (2026-12-03) | Completion criterion |
+| --- | --- | --- | --- |
+| Data tier | `npm run test:data --prefix octofit-tracker/backend` | Four model-validation tests failed; the seed test timed out while the MongoDB binary was downloading. | Required fields and references validate, and seeding is representative, idempotent, and non-destructive. |
+| API | `npm run test:api --prefix octofit-tracker/backend` | MongoDB setup timed out during the download, so all four tests were skipped; teardown also failed because setup had not completed. API behavior was not verified. | Activity and team creation/listing, leaderboard ranking, and personalized suggestions pass, including invalid and missing references. |
+| Frontend | `npm test --prefix octofit-tracker/frontend` | All 15 tests failed: data rendering, user-specific workout requests, and loading, empty, and error states are not implemented. | All four screens render API data and accessible loading, empty, and failure states. |
+| Backend build | `npm run build --prefix octofit-tracker/backend` | Not run. | TypeScript check passes. |
+| Frontend build | `npm run build --prefix octofit-tracker/frontend` | Not run. | TypeScript check and Vite build pass. |
+
+Resolve the test MongoDB binary download and rerun the data and API tests before interpreting their database-dependent results. For an end-to-end check, run MongoDB on port `27017`, seed the database, and verify the API and frontend on ports `8000` and `5173`.
